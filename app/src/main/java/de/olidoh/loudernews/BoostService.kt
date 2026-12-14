@@ -91,19 +91,22 @@ class BoostService : Service() {
         sessions.keys.filter { it !in alive }.forEach { sessions.remove(it)?.second?.release() }
 
         var error: String? = null
+        val noClarity = sortedSetOf<String>()
         // pro App zusammenfassen (eine App kann mehrere Sitzungen haben)
         val apps = LinkedHashMap<String, ActiveApp>()
         for (s in found) {
             val e = sessions.getOrPut(s.sessionId) { s.pkg to BoostEngine(s.sessionId) }.second
             val gain = prefs.effectiveGain(s.pkg)
             e.apply(gain, prefs.clarity)
-            e.lastError?.let { error = it }
+            e.lastError?.let { error = "${appLabel(s.pkg)}: $it" }
+            if (prefs.clarity && e.clarityUnavailable) noClarity += appLabel(s.pkg)
             val prev = apps[s.pkg]
             apps[s.pkg] = ActiveApp(
                 s.pkg, appLabel(s.pkg), gain, prefs.appGain(s.pkg) >= 0, s.playing || prev?.playing == true
             )
         }
         lastError = error
+        clarityMissing = noClarity.toList()
         currentPackage = found.lastOrNull()?.pkg
         currentGain = currentPackage?.let { prefs.effectiveGain(it) } ?: prefs.defaultGain
         activeApps = apps.values.sortedWith(compareBy({ !it.playing }, { it.label.lowercase() }))
@@ -126,6 +129,7 @@ class BoostService : Service() {
         currentPackage = pkg
         currentGain = gain
         lastError = engine.lastError
+        clarityMissing = emptyList()
         val name = pkg?.let { appLabel(it) } ?: "Alle Apps"
         activeApps = emptyList()
         activeSummary = "$name: ${Prefs.format(gain)} (Notlösung, global)"
@@ -189,6 +193,7 @@ class BoostService : Service() {
         @Volatile var currentPackage: String? = null
         @Volatile var currentGain = 0
         @Volatile var lastError: String? = null
+        @Volatile var clarityMissing: List<String> = emptyList()
         @Volatile var perAppMode = false
         @Volatile var activeSummary = ""
         @Volatile var activeApps: List<ActiveApp> = emptyList()

@@ -205,7 +205,7 @@ class MainActivity : AppCompatActivity() {
     private fun refreshStatus() {
         status.text = when {
             !BoostService.running -> "Aus. Schalte den Verstärker ein."
-            BoostService.lastError != null ->
+            !BoostService.perAppMode && BoostService.lastError != null ->
                 "Problem: ${BoostService.lastError}"
             BoostService.perAppMode -> perAppStatus()
             else -> "Aktiv (Notlösung, global):\n${BoostService.activeSummary}"
@@ -261,6 +261,12 @@ class MainActivity : AppCompatActivity() {
         if (configured.isEmpty()) append("  – noch keine App einzeln eingestellt –\n")
         for ((label, gain) in configured) append("  $label: ${Prefs.format(gain)}\n")
         append("\n▶ spielt gerade   ⏸ Tonkanal offen, aber still")
+        BoostService.lastError?.let { append("\n\nHinweis – nicht verstärkbar: $it") }
+        val noClarity = BoostService.clarityMissing
+        if (noClarity.isNotEmpty()) {
+            append("\n\nHinweis: „Sprache deutlicher“ geht bei ${noClarity.joinToString()} nicht, " +
+                "das Handy lässt dort keinen Klangfilter zu. Die Lautstärke wird trotzdem angehoben.")
+        }
     }
 
     private fun askNotificationThenStart() {
