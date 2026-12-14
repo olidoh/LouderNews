@@ -32,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var switchEnabled: MaterialSwitch
     private lateinit var permissionCard: MaterialCardView
+    private lateinit var dumpCard: MaterialCardView
     private lateinit var search: EditText
 
     private val notifPermission =
@@ -52,6 +53,13 @@ class MainActivity : AppCompatActivity() {
         status = findViewById(R.id.status)
         switchEnabled = findViewById(R.id.switchEnabled)
         permissionCard = findViewById(R.id.permissionCard)
+        dumpCard = findViewById(R.id.dumpCard)
+        findViewById<TextView>(R.id.adbCommand).text = SessionScanner.ADB_COMMAND
+        findViewById<android.widget.Button>(R.id.btnCopyAdb).setOnClickListener {
+            val cm = getSystemService(android.content.ClipboardManager::class.java)
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("ADB", SessionScanner.ADB_COMMAND))
+            android.widget.Toast.makeText(this, "Befehl kopiert", android.widget.Toast.LENGTH_SHORT).show()
+        }
         search = findViewById(R.id.search)
 
         switchEnabled.isChecked = prefs.enabled
@@ -97,8 +105,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val perApp = SessionScanner.hasPermission(this)
+        dumpCard.visibility = if (perApp) View.GONE else View.VISIBLE
         permissionCard.visibility =
-            if (ForegroundDetector.hasPermission(this)) View.GONE else View.VISIBLE
+            if (perApp || ForegroundDetector.hasPermission(this)) View.GONE else View.VISIBLE
         // Dienst nach App-Update o. Ä. wieder anwerfen
         if (prefs.enabled && !BoostService.running) askNotificationThenStart()
         handler.post(statusTick)
@@ -113,14 +123,9 @@ class MainActivity : AppCompatActivity() {
         status.text = when {
             !BoostService.running -> "Aus. Schalte den Verstärker ein."
             BoostService.lastError != null ->
-                "Problem: ${BoostService.lastError}\nDieses Gerät erlaubt die globale Verstärkung evtl. nicht."
-            else -> {
-                val pkg = BoostService.currentPackage
-                val name = pkg?.let {
-                    allApps.firstOrNull { a -> a.pkg == it }?.label ?: it
-                } ?: "alle Apps"
-                "Aktiv – $name: ${Prefs.format(BoostService.currentGain)}"
-            }
+                "Problem: ${BoostService.lastError}"
+            BoostService.perAppMode -> "Aktiv (pro App):\n${BoostService.activeSummary}"
+            else -> "Aktiv (Notlösung, global):\n${BoostService.activeSummary}"
         }
     }
 

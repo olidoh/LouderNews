@@ -5,7 +5,8 @@ import android.media.audiofx.LoudnessEnhancer
 import android.util.Log
 
 /**
- * Hängt Effekte an die globale Audio-Ausgabe (Session 0):
+ * Hängt Effekte an eine Audio-Sitzung: entweder an die einer bestimmten App
+ * (Pro-App-Modus) oder an die globale Ausgabe (Session 0, Notlösung):
  *  - LoudnessEnhancer: hebt die Lautstärke über das System-Maximum an.
  *  - DynamicsProcessing: "Sprache deutlicher" (Bass absenken, Sprachbereich
  *    1–4 kHz anheben) plus Limiter gegen Übersteuern.
@@ -13,7 +14,7 @@ import android.util.Log
  * Session 0 ist von Google als "deprecated" markiert, funktioniert aber auf
  * den meisten Geräten noch – das nutzen auch bekannte Equalizer-Apps.
  */
-class BoostEngine {
+class BoostEngine(private val sessionId: Int = 0) {
     private var enhancer: LoudnessEnhancer? = null
     private var dynamics: DynamicsProcessing? = null
 
@@ -52,7 +53,7 @@ class BoostEngine {
     private fun ensureEffects() {
         if (enhancer == null) {
             try {
-                enhancer = LoudnessEnhancer(SESSION_GLOBAL)
+                enhancer = LoudnessEnhancer(sessionId)
                 lastError = null
             } catch (e: Exception) {
                 fail("LoudnessEnhancer starten", e)
@@ -68,7 +69,7 @@ class BoostEngine {
                     false, 0,         // Post-EQ
                     true              // Limiter
                 ).build()
-                dynamics = DynamicsProcessing(0, SESSION_GLOBAL, config).also { dp ->
+                dynamics = DynamicsProcessing(0, sessionId, config).also { dp ->
                     // Limiter knapp unter 0 dBFS, damit es bei hoher Verstärkung nicht kratzt
                     dp.setLimiterAllChannelsTo(
                         DynamicsProcessing.Limiter(true, true, 0, 1f, 60f, 10f, -1f, 0f)
@@ -107,7 +108,6 @@ class BoostEngine {
 
     companion object {
         private const val TAG = "LouderNews"
-        private const val SESSION_GLOBAL = 0
 
         /** Obere Grenzfrequenz (Hz) und Verstärkung (dB) je Band für "Sprache deutlicher". */
         private val BANDS = listOf(

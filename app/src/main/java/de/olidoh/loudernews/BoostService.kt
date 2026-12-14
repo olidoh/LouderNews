@@ -16,21 +16,29 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 
 /**
- * Läuft im Hintergrund, schaut jede Sekunde nach der Vordergrund-App
- * und stellt die passende Verstärkung ein.
+ * Läuft im Hintergrund und stellt die Verstärkung ein.
+ *
+ * Pro-App-Modus (mit DUMP-Berechtigung): findet die Audio-Sitzung jeder
+ * spielenden App und hängt dort eigene Effekte an. Funktioniert auf
+ * modernen Geräten zuverlässig.
+ *
+ * Notlösung (ohne DUMP): Effekt auf der globalen Ausgabe (Session 0) und
+ * Stärke je nach Vordergrund-App. Wird von vielen Geräten ignoriert.
  */
 class BoostService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
     private lateinit var detector: ForegroundDetector
-    private val engine = BoostEngine()
+    private lateinit var scanner: SessionScanner
+    private val engine = BoostEngine(0)
+    private val sessions = HashMap<Int, Pair<String, BoostEngine>>()
 
     private var shownText: String? = null
 
     private val tick = object : Runnable {
         override fun run() {
             update()
-            handler.postDelayed(this, 1000)
+            handler.postDelayed(this, 1500)
         }
     }
 
@@ -38,6 +46,7 @@ class BoostService : Service() {
         super.onCreate()
         prefs = Prefs(this)
         detector = ForegroundDetector(this)
+        scanner = SessionScanner(this)
         createChannel()
     }
 
@@ -58,22 +67,58 @@ class BoostService : Service() {
     }
 
     private fun update() {
+        val text = if (SessionScanner.hasPermission(this)) updatePerApp() else updateLegacy()
+        if (text != shownText) {
+            shownText = text
+            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(text))
+        }
+    }
+
+    private fun updatePerApp(): String {
+        engine.release()
+        perAppMode = true
+        val found = scanner.scan()
+        val alive = found.map { it.sessionId }.toSet()
+        sessions.keys.filter { it !in alive }.forEach { sessions.remove(it)?.second?.release() }
+
+        var error: String? = null
+        val parts = LinkedHashMap<String, Int>()
+        for (s in found) {
+            val e = sessions.getOrPut(s.sessionId) { s.pkg to BoostEngine(s.sessionId) }.second
+            val gain = prefs.effectiveGain(s.pkg)
+            e.apply(gain, prefs.clarity)
+            e.lastError?.let { error = it }
+            parts[appLabel(s.pkg)] = gain
+        }
+        lastError = error
+        currentPackage = found.lastOrNull()?.pkg
+        currentGain = currentPackage?.let { prefs.effectiveGain(it) } ?: prefs.defaultGain
+        activeSummary = if (parts.isEmpty()) "Gerade spielt keine App Ton ab."
+        else parts.entries.joinToString("\n") { "${it.key}: ${Prefs.format(it.value)}" }
+
+        return buildString {
+            append(if (parts.isEmpty()) "Wartet auf Ton" else parts.entries.joinToString(", ") { "${it.key} ${Prefs.format(it.value)}" })
+            if (prefs.clarity) append(" · Sprache deutlicher")
+            error?.let { append(" · Fehler: $it") }
+        }
+    }
+
+    private fun updateLegacy(): String {
+        sessions.values.forEach { it.second.release() }
+        sessions.clear()
+        perAppMode = false
         val pkg = if (ForegroundDetector.hasPermission(this)) detector.current() else null
         val gain = prefs.effectiveGain(pkg)
         engine.apply(gain, prefs.clarity)
         currentPackage = pkg
         currentGain = gain
         lastError = engine.lastError
-
         val name = pkg?.let { appLabel(it) } ?: "Alle Apps"
-        val text = buildString {
+        activeSummary = "$name: ${Prefs.format(gain)} (Notlösung, global)"
+        return buildString {
             append("$name: ${Prefs.format(gain)}")
             if (prefs.clarity) append(" · Sprache deutlicher")
             engine.lastError?.let { append(" · Fehler: $it") }
-        }
-        if (text != shownText) {
-            shownText = text
-            getSystemService(NotificationManager::class.java).notify(NOTIF_ID, buildNotification(text))
         }
     }
 
@@ -112,6 +157,8 @@ class BoostService : Service() {
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         engine.release()
+        sessions.values.forEach { it.second.release() }
+        sessions.clear()
         running = false
         currentPackage = null
         super.onDestroy()
@@ -128,6 +175,8 @@ class BoostService : Service() {
         @Volatile var currentPackage: String? = null
         @Volatile var currentGain = 0
         @Volatile var lastError: String? = null
+        @Volatile var perAppMode = false
+        @Volatile var activeSummary = ""
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, BoostService::class.java))

@@ -28,21 +28,27 @@ verzerren. Mit Kopfhörern vorsichtig sein.
 ## Wie es funktioniert (und Grenzen)
 
 Android erlaubt normalen Apps **nicht**, den Ton einer *anderen* App direkt zu
-verändern. LouderNews verwendet deshalb einen Umweg:
+verändern. LouderNews hat deshalb zwei Wege:
 
-- Die Effekte (`LoudnessEnhancer` + `DynamicsProcessing` mit Limiter) hängen an
-  der **globalen Audioausgabe** (Session 0). Das nutzen auch bekannte
-  Equalizer-Apps; Google hat es als „veraltet“ markiert, es funktioniert aber
-  auf den meisten Geräten noch. Zeigt die App „Problem: …“, unterstützt das
-  Gerät es nicht.
-- „Pro App“ heißt: LouderNews erkennt (über den Nutzungszugriff), welche App im
-  Vordergrund ist, und stellt sekundenschnell die passende Verstärkung ein.
-  Wechselt man zum Startbildschirm, bleibt die Einstellung der letzten App aktiv
-  (damit z. B. ein Podcast im Hintergrund laut bleibt).
-- Laufen zwei Apps gleichzeitig mit Ton, gilt die Einstellung der App im
-  Vordergrund für beide.
-- Telefonate und Sprachnachrichten über die Hörmuschel laufen teils über einen
-  anderen Audioweg und werden je nach Gerät nicht verstärkt.
+**1. Pro-App-Modus (empfohlen, einmalige Einrichtung per ADB)**
+
+```
+adb shell pm grant de.olidoh.loudernews android.permission.DUMP
+```
+
+Damit darf LouderNews den System-Dump des Audio-Dienstes lesen und findet so die
+Audio-Sitzung jeder App, die gerade Ton abspielt (z. B. Signal-Sprachnachrichten).
+An diese Sitzung hängt es eigene Effekte (`LoudnessEnhancer` + `DynamicsProcessing`
+mit Sprach-EQ und Limiter). So arbeiten auch Wavelet und RootlessJamesDSP.
+Die Berechtigung bleibt nach Neustarts und Updates erhalten (nur nach
+Deinstallation neu erteilen). Apps, die ihre Sitzung verbergen (z. B. YouTube),
+lassen sich so nicht erreichen.
+
+**2. Notlösung ohne ADB**
+
+Effekte auf der globalen Ausgabe (Session 0) und Stärke je nach Vordergrund-App
+(braucht „Nutzungszugriff“). Google hat das als veraltet markiert, viele aktuelle
+Geräte ignorieren es einfach: dann passiert beim Verschieben der Regler nichts.
 
 ## Bauen und signieren
 
