@@ -33,6 +33,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchEnabled: MaterialSwitch
     private lateinit var permissionCard: MaterialCardView
     private lateinit var dumpCard: MaterialCardView
+    private lateinit var shizukuStatus: TextView
+    private lateinit var btnShizuku: android.widget.Button
+
+    private val shizukuPermissionListener =
+        rikka.shizuku.Shizuku.OnRequestPermissionResultListener { code, result ->
+            if (code == ShizukuHelper.REQUEST_CODE) runOnUiThread {
+                if (result == PackageManager.PERMISSION_GRANTED) grantViaShizuku() else refreshCards()
+            }
+        }
+    private val shizukuBinderListener =
+        rikka.shizuku.Shizuku.OnBinderReceivedListener { runOnUiThread { refreshCards() } }
     private lateinit var search: EditText
 
     private val notifPermission =
@@ -54,6 +65,11 @@ class MainActivity : AppCompatActivity() {
         switchEnabled = findViewById(R.id.switchEnabled)
         permissionCard = findViewById(R.id.permissionCard)
         dumpCard = findViewById(R.id.dumpCard)
+        shizukuStatus = findViewById(R.id.shizukuStatus)
+        btnShizuku = findViewById(R.id.btnShizuku)
+        btnShizuku.setOnClickListener { onShizukuClick() }
+        rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
+        rikka.shizuku.Shizuku.addBinderReceivedListenerSticky(shizukuBinderListener)
         findViewById<TextView>(R.id.adbCommand).text = SessionScanner.ADB_COMMAND
         findViewById<android.widget.Button>(R.id.btnCopyAdb).setOnClickListener {
             val cm = getSystemService(android.content.ClipboardManager::class.java)
@@ -105,13 +121,77 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        refreshCards()
+        // Dienst nach App-Update o. Ä. wieder anwerfen
+        if (prefs.enabled && !BoostService.running) askNotificationThenStart()
+        handler.post(statusTick)
+    }
+
+    override fun onDestroy() {
+        rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+        rikka.shizuku.Shizuku.removeBinderReceivedListener(shizukuBinderListener)
+        super.onDestroy()
+    }
+
+    private fun refreshCards() {
         val perApp = SessionScanner.hasPermission(this)
         dumpCard.visibility = if (perApp) View.GONE else View.VISIBLE
         permissionCard.visibility =
             if (perApp || ForegroundDetector.hasPermission(this)) View.GONE else View.VISIBLE
-        // Dienst nach App-Update o. Ä. wieder anwerfen
-        if (prefs.enabled && !BoostService.running) askNotificationThenStart()
-        handler.post(statusTick)
+        if (perApp) return
+        when (ShizukuHelper.state(this)) {
+            ShizukuHelper.State.NOT_INSTALLED -> {
+                shizukuStatus.text = "Shizuku ist noch nicht installiert."
+                btnShizuku.text = "Shizuku installieren"
+            }
+            ShizukuHelper.State.NOT_RUNNING -> {
+                shizukuStatus.text = "Shizuku ist installiert, aber nicht gestartet. Öffne Shizuku und starte es über kabelloses Debugging."
+                btnShizuku.text = "Shizuku öffnen"
+            }
+            ShizukuHelper.State.NO_PERMISSION -> {
+                shizukuStatus.text = "Shizuku läuft. Jetzt LouderNews erlauben."
+                btnShizuku.text = "Mit Shizuku freischalten"
+            }
+            ShizukuHelper.State.READY -> {
+                shizukuStatus.text = "Shizuku läuft und LouderNews ist erlaubt."
+                btnShizuku.text = "Jetzt freischalten"
+            }
+        }
+    }
+
+    private fun onShizukuClick() {
+        when (ShizukuHelper.state(this)) {
+            ShizukuHelper.State.NOT_INSTALLED -> {
+                val pkg = ShizukuHelper.SHIZUKU_PACKAGE
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$pkg")))
+                } catch (e: Exception) {
+                    startActivity(Intent(Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://play.google.com/store/apps/details?id=$pkg")))
+                }
+            }
+            ShizukuHelper.State.NOT_RUNNING ->
+                packageManager.getLaunchIntentForPackage(ShizukuHelper.SHIZUKU_PACKAGE)?.let { startActivity(it) }
+            ShizukuHelper.State.NO_PERMISSION ->
+                rikka.shizuku.Shizuku.requestPermission(ShizukuHelper.REQUEST_CODE)
+            ShizukuHelper.State.READY -> grantViaShizuku()
+        }
+    }
+
+    private fun grantViaShizuku() {
+        shizukuStatus.text = "Wird freigeschaltet …"
+        thread {
+            val error = ShizukuHelper.grantDump(this)
+            runOnUiThread {
+                if (error == null) {
+                    android.widget.Toast.makeText(this, "Freigeschaltet! Pro-App-Verstärkung ist aktiv.",
+                        android.widget.Toast.LENGTH_LONG).show()
+                    refreshCards()
+                } else {
+                    shizukuStatus.text = error
+                }
+            }
+        }
     }
 
     override fun onPause() {

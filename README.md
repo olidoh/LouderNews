@@ -30,7 +30,14 @@ verzerren. Mit Kopfhörern vorsichtig sein.
 Android erlaubt normalen Apps **nicht**, den Ton einer *anderen* App direkt zu
 verändern. LouderNews hat deshalb zwei Wege:
 
-**1. Pro-App-Modus (empfohlen, einmalige Einrichtung per ADB)**
+**1. Pro-App-Modus (empfohlen, einmalige Freischaltung)**
+
+Ohne PC: Die App [Shizuku](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api)
+installieren, Entwickleroptionen einschalten, Shizuku über „kabelloses Debugging“
+starten und in LouderNews auf „Mit Shizuku freischalten“ tippen. Danach kann
+Shizuku wieder weg, die Freigabe bleibt.
+
+Mit PC:
 
 ```
 adb shell pm grant de.olidoh.loudernews android.permission.DUMP

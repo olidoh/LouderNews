@@ -59,7 +59,51 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Viele Handys ignorieren die globale Verstärkung. Damit LouderNews direkt an den Ton jeder App (z. B. Signal) kommt, das Handy per USB-Debugging mit dem PC verbinden und dort einmal diesen Befehl ausführen. Danach LouderNews neu öffnen."
+                    android:text="Viele Handys ignorieren die globale Verstärkung. Damit LouderNews direkt an den Ton jeder App (z. B. Signal) kommt, braucht es einmalig eine Sonderfreigabe. Sie bleibt danach dauerhaft erhalten, auch nach Neustarts."
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Weg 1: Ohne PC, mit der App Shizuku"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="1. Shizuku aus dem Play Store installieren.\n2. In den Einstellungen unter „Über das Telefon“ siebenmal auf „Build-Nummer“ tippen (Entwickleroptionen an).\n3. In Shizuku „Über kabelloses Debugging starten“ wählen und der Anleitung dort folgen (WLAN nötig).\n4. Hier auf den Knopf tippen und LouderNews in Shizuku erlauben.\nDanach kann Shizuku wieder deinstalliert werden."
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/shizukuStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textSize="15sp"
+                    android:textStyle="italic" />
+
+                <Button
+                    android:id="@+id/btnShizuku"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Weg 2: Mit PC und ADB"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="USB-Debugging einschalten, Handy anschließen und am PC einmal ausführen:"
                     android:textSize="15sp" />
 
                 <TextView
