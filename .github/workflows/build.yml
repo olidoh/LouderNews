@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -48,4 +51,18 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
 
-      # Releases (Tag v*) legt nur noch release-intern.yml an.
+      # APK zum direkten Herunterladen aufs Handy (Releases-Seite).
+      # Signierte Release-APK, wenn Secrets gesetzt sind, sonst Debug-APK.
+      - name: Release mit APK
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk LouderNews.apk
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk LouderNews.apk
+          fi
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" LouderNews.apk --title "LouderNews $TAG" \
+            --notes "Automatisch gebaut aus ${{ github.sha }}. LouderNews.apk auf dem Handy herunterladen und installieren."
