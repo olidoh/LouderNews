@@ -30,7 +30,7 @@ env:
   PACKAGE_NAME: de.olidoh.loudernews
   # SHA-256 des Release-Zertifikats (loudernews-release.jks), klein, ohne Doppelpunkte. Einmal eintragen, danach NIE aendern.
   # Weicht der Build davon ab, bricht der Workflow ab: andere Signatur = kein Update moeglich.
-  EXPECTED_CERT_SHA256: ""
+  EXPECTED_CERT_SHA256: 38e75ec6c3b1879eddd0de144d301d674b2b09dadab28f0b96000c1c781f8e80
 
 jobs:
   release:
