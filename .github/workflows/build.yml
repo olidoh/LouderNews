@@ -41,6 +41,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug assembleRelease
 
+      - name: Signatur anzeigen
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          if [ -f "$apk" ]; then
+            bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            "$bt/apksigner" verify --print-certs "$apk" | grep 'SHA-256'
+          else
+            echo "Release-APK unsigniert: Secrets KEYSTORE_* / KEY_* fehlen"
+          fi
+
       - uses: actions/upload-artifact@v4
         with:
           name: loudernews-apk
