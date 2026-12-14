@@ -25,6 +25,15 @@ import androidx.core.content.ContextCompat
  * Notlösung (ohne DUMP): Effekt auf der globalen Ausgabe (Session 0) und
  * Stärke je nach Vordergrund-App. Wird von vielen Geräten ignoriert.
  */
+/** Eine App mit offenem Tonkanal, wie sie in der Statusanzeige erscheint. */
+data class ActiveApp(
+    val pkg: String,
+    val label: String,
+    val gain: Int,
+    val custom: Boolean,
+    val playing: Boolean,
+)
+
 class BoostService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var prefs: Prefs
@@ -82,22 +91,26 @@ class BoostService : Service() {
         sessions.keys.filter { it !in alive }.forEach { sessions.remove(it)?.second?.release() }
 
         var error: String? = null
-        val parts = LinkedHashMap<String, Int>()
+        // pro App zusammenfassen (eine App kann mehrere Sitzungen haben)
+        val apps = LinkedHashMap<String, ActiveApp>()
         for (s in found) {
             val e = sessions.getOrPut(s.sessionId) { s.pkg to BoostEngine(s.sessionId) }.second
             val gain = prefs.effectiveGain(s.pkg)
             e.apply(gain, prefs.clarity)
             e.lastError?.let { error = it }
-            parts[appLabel(s.pkg)] = gain
+            val prev = apps[s.pkg]
+            apps[s.pkg] = ActiveApp(
+                s.pkg, appLabel(s.pkg), gain, prefs.appGain(s.pkg) >= 0, s.playing || prev?.playing == true
+            )
         }
         lastError = error
         currentPackage = found.lastOrNull()?.pkg
         currentGain = currentPackage?.let { prefs.effectiveGain(it) } ?: prefs.defaultGain
-        activeSummary = if (parts.isEmpty()) "Gerade spielt keine App Ton ab."
-        else parts.entries.joinToString("\n") { "${it.key}: ${Prefs.format(it.value)}" }
+        activeApps = apps.values.sortedWith(compareBy({ !it.playing }, { it.label.lowercase() }))
+        val parts = activeApps.filter { it.playing }.associate { it.label to it.gain }
 
         return buildString {
-            append(if (parts.isEmpty()) "Wartet auf Ton" else parts.entries.joinToString(", ") { "${it.key} ${Prefs.format(it.value)}" })
+            append(if (parts.isEmpty()) "Gerade spielt nichts" else parts.entries.joinToString(", ") { "${it.key} ${Prefs.format(it.value)}" })
             if (prefs.clarity) append(" · Sprache deutlicher")
             error?.let { append(" · Fehler: $it") }
         }
@@ -114,6 +127,7 @@ class BoostService : Service() {
         currentGain = gain
         lastError = engine.lastError
         val name = pkg?.let { appLabel(it) } ?: "Alle Apps"
+        activeApps = emptyList()
         activeSummary = "$name: ${Prefs.format(gain)} (Notlösung, global)"
         return buildString {
             append("$name: ${Prefs.format(gain)}")
@@ -177,6 +191,7 @@ class BoostService : Service() {
         @Volatile var lastError: String? = null
         @Volatile var perAppMode = false
         @Volatile var activeSummary = ""
+        @Volatile var activeApps: List<ActiveApp> = emptyList()
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, BoostService::class.java))

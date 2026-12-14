@@ -204,9 +204,30 @@ class MainActivity : AppCompatActivity() {
             !BoostService.running -> "Aus. Schalte den Verstärker ein."
             BoostService.lastError != null ->
                 "Problem: ${BoostService.lastError}"
-            BoostService.perAppMode -> "Aktiv (pro App):\n${BoostService.activeSummary}"
+            BoostService.perAppMode -> perAppStatus()
             else -> "Aktiv (Notlösung, global):\n${BoostService.activeSummary}"
         }
+    }
+
+    private fun perAppStatus(): String = buildString {
+        val active = BoostService.activeApps
+        append("Aktiv (pro App)\n\n")
+        append("Apps mit offenem Tonkanal:\n")
+        if (active.isEmpty()) append("  – gerade keine –\n")
+        for (a in active) {
+            append(if (a.playing) "  ▶ " else "  ⏸ ")
+            append("${a.label}: ${Prefs.format(a.gain)}")
+            append(if (a.custom) " (eigene Einstellung)" else " (Standard)")
+            append("\n")
+        }
+        append("\nDeine Einstellungen:\n")
+        append("  Standard für alle Apps: ${Prefs.format(prefs.defaultGain)}\n")
+        val configured = prefs.configuredApps()
+            .map { pkg -> (allApps.firstOrNull { it.pkg == pkg }?.label ?: pkg) to prefs.appGain(pkg) }
+            .sortedBy { it.first.lowercase() }
+        if (configured.isEmpty()) append("  – noch keine App einzeln eingestellt –\n")
+        for ((label, gain) in configured) append("  $label: ${Prefs.format(gain)}\n")
+        append("\n▶ spielt gerade   ⏸ Tonkanal offen, aber still")
     }
 
     private fun askNotificationThenStart() {

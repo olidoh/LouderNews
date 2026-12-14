@@ -9,7 +9,7 @@ import android.util.Log
 import java.io.File
 
 /** Eine laufende Audio-Wiedergabe einer App. */
-data class AudioSession(val sessionId: Int, val uid: Int, val pkg: String)
+data class AudioSession(val sessionId: Int, val uid: Int, val pkg: String, val playing: Boolean)
 
 /**
  * Findet die Audio-Sitzungen aller Apps, indem es den System-Dump des
@@ -32,7 +32,8 @@ class SessionScanner(private val context: Context) {
             val state = STATE.find(line)?.groupValues?.get(1) ?: ""
             if (session <= 0 || uid == myUid || state == "released") continue
             val pkg = packageFor(uid) ?: continue
-            result[session] = AudioSession(session, uid, pkg)
+            val playing = state == "started" || (result[session]?.playing == true)
+            result[session] = AudioSession(session, uid, pkg, playing)
         }
         return result.values.toList()
     }
