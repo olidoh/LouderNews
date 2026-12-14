@@ -61,6 +61,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         prefs = Prefs(this)
 
+        findViewById<android.widget.ImageButton>(R.id.btnHelp).setOnClickListener { showHelp() }
+        findViewById<android.widget.ImageButton>(R.id.btnVersion).setOnClickListener { showVersion() }
+
         status = findViewById(R.id.status)
         switchEnabled = findViewById(R.id.switchEnabled)
         permissionCard = findViewById(R.id.permissionCard)
@@ -207,6 +210,36 @@ class MainActivity : AppCompatActivity() {
             BoostService.perAppMode -> perAppStatus()
             else -> "Aktiv (Notlösung, global):\n${BoostService.activeSummary}"
         }
+    }
+
+    private fun showHelp() {
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.help_title)
+            .setMessage(getText(R.string.help))
+            .setPositiveButton("OK", null)
+            .show()
+    }
+
+    private fun showVersion() {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val code = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)
+        val modus = when {
+            SessionScanner.hasPermission(this) -> "pro App (freigeschaltet)"
+            else -> "Notlösung, global (noch nicht freigeschaltet)"
+        }
+        val text = buildString {
+            append("Version ${info.versionName} (Build $code)\n")
+            append("Paket: $packageName\n")
+            append("Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
+            append("Modus: $modus\n\n")
+            append("Quellcode: github.com/olidoh/LouderNews")
+        }
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.app_name))
+            .setIcon(R.mipmap.ic_launcher)
+            .setMessage(text)
+            .setPositiveButton("OK", null)
+            .show()
     }
 
     private fun perAppStatus(): String = buildString {

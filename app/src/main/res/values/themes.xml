@@ -20,6 +20,8 @@
         <item name="colorError">@color/md_error</item>
         <item name="colorOnError">@color/md_on_error</item>
         <item name="android:colorBackground">@color/md_surface</item>
+        <item name="android:statusBarColor">@color/brand_red</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
     </style>
 </resources>
