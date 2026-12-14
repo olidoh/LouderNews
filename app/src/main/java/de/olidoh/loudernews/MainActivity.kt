@@ -1,0 +1,173 @@
+package de.olidoh.loudernews
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.widget.EditText
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.slider.Slider
+import kotlin.concurrent.thread
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var prefs: Prefs
+    private lateinit var adapter: AppAdapter
+    private var allApps: List<AppEntry> = emptyList()
+    private val handler = Handler(Looper.getMainLooper())
+
+    private lateinit var status: TextView
+    private lateinit var switchEnabled: MaterialSwitch
+    private lateinit var permissionCard: MaterialCardView
+    private lateinit var search: EditText
+
+    private val notifPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { startBoost() }
+
+    private val statusTick = object : Runnable {
+        override fun run() {
+            refreshStatus()
+            handler.postDelayed(this, 1000)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        prefs = Prefs(this)
+
+        status = findViewById(R.id.status)
+        switchEnabled = findViewById(R.id.switchEnabled)
+        permissionCard = findViewById(R.id.permissionCard)
+        search = findViewById(R.id.search)
+
+        switchEnabled.isChecked = prefs.enabled
+        switchEnabled.setOnCheckedChangeListener { _, on ->
+            prefs.enabled = on
+            if (on) askNotificationThenStart() else BoostService.stop(this)
+        }
+
+        findViewById<MaterialSwitch>(R.id.switchClarity).apply {
+            isChecked = prefs.clarity
+            setOnCheckedChangeListener { _, on -> prefs.clarity = on }
+        }
+
+        val defaultLabel = findViewById<TextView>(R.id.defaultLabel)
+        findViewById<Slider>(R.id.defaultSlider).apply {
+            value = prefs.defaultGain / 10f
+            defaultLabel.text = "Standard für alle Apps: ${Prefs.format(prefs.defaultGain)}"
+            setLabelFormatter { v -> Prefs.format(Math.round(v * 10)) }
+            addOnChangeListener { _, v, fromUser ->
+                if (fromUser) {
+                    prefs.defaultGain = Math.round(v * 10)
+                    defaultLabel.text = "Standard für alle Apps: ${Prefs.format(prefs.defaultGain)}"
+                }
+            }
+        }
+
+        findViewById<android.widget.Button>(R.id.btnPermission).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+        }
+
+        adapter = AppAdapter(prefs)
+        findViewById<RecyclerView>(R.id.appList).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = this@MainActivity.adapter
+        }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) = filter()
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+        })
+        loadApps()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        permissionCard.visibility =
+            if (ForegroundDetector.hasPermission(this)) View.GONE else View.VISIBLE
+        // Dienst nach App-Update o. Ä. wieder anwerfen
+        if (prefs.enabled && !BoostService.running) askNotificationThenStart()
+        handler.post(statusTick)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(statusTick)
+        super.onPause()
+    }
+
+    private fun refreshStatus() {
+        status.text = when {
+            !BoostService.running -> "Aus. Schalte den Verstärker ein."
+            BoostService.lastError != null ->
+                "Problem: ${BoostService.lastError}\nDieses Gerät erlaubt die globale Verstärkung evtl. nicht."
+            else -> {
+                val pkg = BoostService.currentPackage
+                val name = pkg?.let {
+                    allApps.firstOrNull { a -> a.pkg == it }?.label ?: it
+                } ?: "alle Apps"
+                "Aktiv – $name: ${Prefs.format(BoostService.currentGain)}"
+            }
+        }
+    }
+
+    private fun askNotificationThenStart() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            startBoost()
+        }
+    }
+
+    private fun startBoost() {
+        if (prefs.enabled) BoostService.start(this)
+    }
+
+    private fun loadApps() {
+        thread {
+            val pm = packageManager
+            val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val apps = pm.queryIntentActivities(launcher, 0)
+                .map { it.activityInfo.packageName }
+                .distinct()
+                .filter { it != packageName }
+                .mapNotNull { p ->
+                    try {
+                        val info = pm.getApplicationInfo(p, 0)
+                        AppEntry(p, pm.getApplicationLabel(info).toString(), pm.getApplicationIcon(info))
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+            runOnUiThread {
+                allApps = apps
+                filter()
+            }
+        }
+    }
+
+    private fun filter() {
+        val q = search.text.toString().trim().lowercase()
+        val configured = prefs.configuredApps()
+        val list = allApps
+            .filter { q.isEmpty() || it.label.lowercase().contains(q) }
+            .sortedWith(compareBy({ it.pkg !in configured }, { it.label.lowercase() }))
+        adapter.submit(list)
+    }
+}
