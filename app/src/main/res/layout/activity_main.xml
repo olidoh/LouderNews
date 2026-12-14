@@ -213,12 +213,12 @@
             android:layout_height="wrap_content"
             android:stepSize="0.5"
             android:valueFrom="0"
-            android:valueTo="15" />
+            android:valueTo="30" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Tipp: Erst die normale Lautstärke ganz hochdrehen, dann hier nachhelfen. +6 dB klingt etwa doppelt so laut. Sehr hohe Werte können den Lautsprecher verzerren – und mit Kopfhörern dem Gehör schaden."
+            android:text="Tipp: Erst die normale Lautstärke ganz hochdrehen, dann hier nachhelfen. Leise Aufnahmen werden deutlich lauter, bei schon lauten Aufnahmen wird der Ton vor allem verdichtet (leise Silben werden angehoben). Über +15 dB kann es verzerren und mit Kopfhörern dem Gehör schaden."
             android:textSize="14sp" />
 
         <TextView

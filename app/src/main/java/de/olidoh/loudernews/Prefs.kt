@@ -50,7 +50,7 @@ class Prefs(context: Context) {
         sp.unregisterOnSharedPreferenceChangeListener(l)
 
     companion object {
-        const val MAX_GAIN = 150 // +15 dB
+        const val MAX_GAIN = 300 // +30 dB
 
         fun format(gain: Int): String {
             val db = gain / 10.0
