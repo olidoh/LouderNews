@@ -88,8 +88,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialSwitch>(R.id.switchClarity).apply {
-            isChecked = prefs.clarity
-            setOnCheckedChangeListener { _, on -> prefs.clarity = on }
+            isChecked = prefs.clarityDefault
+            setOnCheckedChangeListener { _, on ->
+                prefs.clarityDefault = on
+                adapter.notifyDataSetChanged()
+            }
         }
 
         val defaultLabel = findViewById<TextView>(R.id.defaultLabel)
@@ -250,16 +253,24 @@ class MainActivity : AppCompatActivity() {
         for (a in active) {
             append(if (a.playing) "  ▶ " else "  ⏸ ")
             append("${a.label}: ${Prefs.format(a.gain)}")
+            if (a.clarity) append(" + Sprache deutlicher")
             append(if (a.custom) " (eigene Einstellung)" else " (Standard)")
             append("\n")
         }
         append("\nDeine Einstellungen:\n")
-        append("  Standard für alle Apps: ${Prefs.format(prefs.defaultGain)}\n")
+        append("  Standard für alle Apps: ${Prefs.format(prefs.defaultGain)}")
+        if (prefs.clarityDefault) append(" + Sprache deutlicher")
+        append("\n")
         val configured = prefs.configuredApps()
-            .map { pkg -> (allApps.firstOrNull { it.pkg == pkg }?.label ?: pkg) to prefs.appGain(pkg) }
+            .map { pkg -> Triple(allApps.firstOrNull { it.pkg == pkg }?.label ?: pkg,
+                prefs.effectiveGain(pkg), prefs.effectiveClarity(pkg)) }
             .sortedBy { it.first.lowercase() }
         if (configured.isEmpty()) append("  – noch keine App einzeln eingestellt –\n")
-        for ((label, gain) in configured) append("  $label: ${Prefs.format(gain)}\n")
+        for ((label, gain, clar) in configured) {
+            append("  $label: ${Prefs.format(gain)}")
+            if (clar) append(" + Sprache deutlicher")
+            append("\n")
+        }
         append("\n▶ spielt gerade   ⏸ Tonkanal offen, aber still")
         BoostService.lastError?.let { append("\n\nHinweis – nicht verstärkbar: $it") }
         val noClarity = BoostService.clarityMissing

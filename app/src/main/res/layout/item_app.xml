@@ -41,4 +41,13 @@
         android:stepSize="0.5"
         android:valueFrom="-0.5"
         android:valueTo="30" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/clarity"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="52dp"
+        android:minHeight="40dp"
+        android:text="Sprache deutlicher"
+        android:textSize="15sp" />
 </LinearLayout>

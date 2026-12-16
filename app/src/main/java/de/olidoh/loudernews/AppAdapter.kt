@@ -24,6 +24,7 @@ class AppAdapter(private val prefs: Prefs) : RecyclerView.Adapter<AppAdapter.Hol
         val name: TextView = v.findViewById(R.id.name)
         val value: TextView = v.findViewById(R.id.value)
         val slider: Slider = v.findViewById(R.id.slider)
+        val clarity: com.google.android.material.materialswitch.MaterialSwitch = v.findViewById(R.id.clarity)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
@@ -41,6 +42,9 @@ class AppAdapter(private val prefs: Prefs) : RecyclerView.Adapter<AppAdapter.Hol
         h.slider.value = if (gain < 0) -0.5f else gain / 10f
         h.slider.setLabelFormatter { v -> label(toGain(v)) }
         h.value.text = label(gain)
+        h.clarity.setOnCheckedChangeListener(null)
+        h.clarity.isChecked = prefs.effectiveClarity(app.pkg)
+        h.clarity.setOnCheckedChangeListener { _, on -> prefs.setAppClarity(app.pkg, on) }
         h.slider.addOnChangeListener { _, v, fromUser ->
             if (fromUser) {
                 val g = toGain(v)

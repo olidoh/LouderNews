@@ -196,7 +196,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:minHeight="56dp"
-            android:text="Sprache deutlicher (Bass leiser, Stimmen klarer)"
+            android:text="Sprache deutlicher für alle Apps ohne eigene Einstellung (Bass leiser, Stimmen klarer)"
             android:textSize="18sp" />
 
         <TextView
@@ -232,7 +232,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Ganz links = wie Standard. Eingestellte Apps stehen oben."
+            android:text="Ganz links = wie Standard. „Sprache deutlicher“ lässt sich je App einzeln schalten. Eingestellte Apps stehen oben."
             android:textSize="14sp" />
 
         <EditText

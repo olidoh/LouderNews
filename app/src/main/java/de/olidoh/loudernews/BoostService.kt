@@ -32,6 +32,7 @@ data class ActiveApp(
     val gain: Int,
     val custom: Boolean,
     val playing: Boolean,
+    val clarity: Boolean,
 )
 
 class BoostService : Service() {
@@ -97,12 +98,14 @@ class BoostService : Service() {
         for (s in found) {
             val e = sessions.getOrPut(s.sessionId) { s.pkg to BoostEngine(s.sessionId) }.second
             val gain = prefs.effectiveGain(s.pkg)
-            e.apply(gain, prefs.clarity)
+            val clarity = prefs.effectiveClarity(s.pkg)
+            e.apply(gain, clarity)
             e.lastError?.let { error = "${appLabel(s.pkg)}: $it" }
-            if (prefs.clarity && e.clarityUnavailable) noClarity += appLabel(s.pkg)
+            if (clarity && e.clarityUnavailable) noClarity += appLabel(s.pkg)
             val prev = apps[s.pkg]
             apps[s.pkg] = ActiveApp(
-                s.pkg, appLabel(s.pkg), gain, prefs.appGain(s.pkg) >= 0, s.playing || prev?.playing == true
+                s.pkg, appLabel(s.pkg), gain, prefs.appGain(s.pkg) >= 0, s.playing || prev?.playing == true,
+                clarity
             )
         }
         lastError = error
@@ -110,11 +113,12 @@ class BoostService : Service() {
         currentPackage = found.lastOrNull()?.pkg
         currentGain = currentPackage?.let { prefs.effectiveGain(it) } ?: prefs.defaultGain
         activeApps = apps.values.sortedWith(compareBy({ !it.playing }, { it.label.lowercase() }))
-        val parts = activeApps.filter { it.playing }.associate { it.label to it.gain }
 
         return buildString {
-            append(if (parts.isEmpty()) "Gerade spielt nichts" else parts.entries.joinToString(", ") { "${it.key} ${Prefs.format(it.value)}" })
-            if (prefs.clarity) append(" · Sprache deutlicher")
+            val playing = activeApps.filter { it.playing }
+            append(if (playing.isEmpty()) "Gerade spielt nichts" else playing.joinToString(", ") {
+                "${it.label} ${Prefs.format(it.gain)}" + if (it.clarity) " + Sprache" else ""
+            })
             error?.let { append(" · Fehler: $it") }
         }
     }
@@ -125,7 +129,8 @@ class BoostService : Service() {
         perAppMode = false
         val pkg = if (ForegroundDetector.hasPermission(this)) detector.current() else null
         val gain = prefs.effectiveGain(pkg)
-        engine.apply(gain, prefs.clarity)
+        val clarity = prefs.effectiveClarity(pkg)
+        engine.apply(gain, clarity)
         currentPackage = pkg
         currentGain = gain
         lastError = engine.lastError
@@ -135,7 +140,7 @@ class BoostService : Service() {
         activeSummary = "$name: ${Prefs.format(gain)} (Notlösung, global)"
         return buildString {
             append("$name: ${Prefs.format(gain)}")
-            if (prefs.clarity) append(" · Sprache deutlicher")
+            if (clarity) append(" · Sprache deutlicher")
             engine.lastError?.let { append(" · Fehler: $it") }
         }
     }
