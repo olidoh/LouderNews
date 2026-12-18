@@ -87,14 +87,6 @@ class MainActivity : AppCompatActivity() {
             if (on) askNotificationThenStart() else BoostService.stop(this)
         }
 
-        findViewById<MaterialSwitch>(R.id.switchClarity).apply {
-            isChecked = prefs.clarityDefault
-            setOnCheckedChangeListener { _, on ->
-                prefs.clarityDefault = on
-                adapter.notifyDataSetChanged()
-            }
-        }
-
         val defaultLabel = findViewById<TextView>(R.id.defaultLabel)
         findViewById<Slider>(R.id.defaultSlider).apply {
             value = prefs.defaultGain / 10f
@@ -258,9 +250,7 @@ class MainActivity : AppCompatActivity() {
             append("\n")
         }
         append("\nDeine Einstellungen:\n")
-        append("  Standard für alle Apps: ${Prefs.format(prefs.defaultGain)}")
-        if (prefs.clarityDefault) append(" + Sprache deutlicher")
-        append("\n")
+        append("  Standard für alle Apps: ${Prefs.format(prefs.defaultGain)}\n")
         val configured = prefs.configuredApps()
             .map { pkg -> Triple(allApps.firstOrNull { it.pkg == pkg }?.label ?: pkg,
                 prefs.effectiveGain(pkg), prefs.effectiveClarity(pkg)) }
