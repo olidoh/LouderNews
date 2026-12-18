@@ -34,6 +34,8 @@ code{font-size:.9em;background:var(--flaeche);padding:1px 5px;border-radius:4px;
 .adresse{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:12px 16px}
 footer{border-top:1px solid var(--linie);color:var(--grau);font-size:.9rem;padding:18px 0 30px}
 footer a{color:var(--grau)}
+pre{background:var(--flaeche);border:1px solid var(--linie);border-radius:6px;padding:10px 12px;overflow-x:auto}
+pre code{border:0;padding:0;background:none}
 </style>
 </head>
 <body>
@@ -45,12 +47,62 @@ footer a{color:var(--grau)}
 <main>
 <p>LouderNews hebt die Lautstärke über das normale Maximum hinaus an und macht Sprache verständlicher. Für jede App lässt sich eine eigene Verstärkung einstellen, zum Beispiel Nachrichten-App +10 dB und Musik-App gar nicht.</p>
 
-<h2>Erste Schritte</h2>
+<div class="kurz"><strong>Wichtig: einmal freischalten</strong>
+<p style="margin:6px 0 0">Android lässt normale Apps nicht an den Ton anderer Apps. Damit LouderNews jede App einzeln verstärken kann, braucht es <strong>einmalig</strong> eine Sonderfreigabe (Berechtigung „DUMP“). Ohne sie läuft nur eine Notlösung, die viele aktuelle Handys einfach ignorieren – dann passiert beim Verschieben der Regler nichts. Die Freigabe dauert etwa fünf Minuten und bleibt danach dauerhaft erhalten, auch nach Neustarts und Updates.</p></div>
+
+<h2>1. Grundeinstellung</h2>
 <ol>
-<li>App öffnen, <strong>Verstärker an</strong> einschalten und Benachrichtigungen erlauben.</li>
-<li><strong>Nutzungszugriff erlauben</strong> tippen und LouderNews freigeben – nötig für die Einstellung pro App.</li>
-<li>Für die zuverlässigste Wirkung einmalig die DUMP-Berechtigung freigeben, per ADB oder mit der App Shizuku. Die App führt Sie durch beide Wege.</li>
+<li>LouderNews öffnen, <strong>Verstärker an</strong> einschalten und Benachrichtigungen erlauben.</li>
+<li>Die normale Lautstärke am Handy ganz hochdrehen.</li>
+<li>Dann freischalten – am einfachsten mit Shizuku (Weg A), oder mit PC (Weg B).</li>
 </ol>
+
+<h2>2. Freischalten – Weg A: ohne PC mit Shizuku</h2>
+<p>Shizuku ist eine kostenlose App, die einer anderen App kurzzeitig die Rechte gibt, die sonst nur ein PC per ADB hat. Sie braucht <strong>Android 11 oder neuer</strong> und eine <strong>WLAN-Verbindung</strong> (nur während der Einrichtung).</p>
+
+<h3>Entwickleroptionen einschalten</h3>
+<ol>
+<li><em>Einstellungen › Über das Telefon</em> öffnen (bei Samsung: <em>Telefoninfo › Softwareinformationen</em>).</li>
+<li><strong>Siebenmal</strong> auf <strong>Build-Nummer</strong> tippen und ggf. die Displaysperre eingeben, bis „Sie sind jetzt Entwickler“ erscheint.</li>
+</ol>
+
+<h3>Shizuku installieren und starten</h3>
+<ol>
+<li>In LouderNews auf der Karte „Einmalig einrichten“ auf <strong>Shizuku installieren</strong> tippen und Shizuku aus Google Play installieren.</li>
+<li>Shizuku öffnen und bei „Über kabelloses Debugging starten“ auf <strong>Kopplung</strong> tippen. Shizuku zeigt nun eine Benachrichtigung zur Eingabe des Kopplungscodes; Benachrichtigungen für Shizuku erlauben, falls gefragt.</li>
+<li>Auf <strong>Entwickleroptionen</strong> tippen (oder <em>Einstellungen › System › Entwickleroptionen</em>), <strong>Kabelloses Debugging</strong> öffnen und einschalten.</li>
+<li>Dort <strong>Gerät über einen Kopplungscode koppeln</strong> wählen. Ein sechsstelliger Code erscheint.</li>
+<li>Die Shizuku-Benachrichtigung herunterziehen, auf <strong>Kopplungscode eingeben</strong> tippen und den Code eintragen. Das Fenster mit dem Code dabei offen lassen.</li>
+<li>Zurück in Shizuku auf <strong>Starten</strong> tippen. Nach ein paar Sekunden steht oben „Shizuku läuft“.</li>
+</ol>
+
+<h3>LouderNews freischalten</h3>
+<ol>
+<li>Zurück zu LouderNews. Der Knopf auf der Karte heißt jetzt <strong>Mit Shizuku freischalten</strong> – antippen.</li>
+<li>Shizuku fragt, ob LouderNews zugreifen darf: <strong>Zulassen</strong> (oder „Immer zulassen“).</li>
+<li>Gegebenenfalls noch einmal auf <strong>Jetzt freischalten</strong> tippen. Die Meldung „Freigeschaltet! Pro-App-Verstärkung ist aktiv.“ bestätigt den Erfolg; die Karte verschwindet.</li>
+</ol>
+<p>Danach braucht LouderNews Shizuku nicht mehr. Sie können Shizuku deinstallieren und kabelloses Debugging wieder ausschalten; die Freigabe bleibt bestehen. Nur nach einer Neuinstallation von LouderNews ist sie erneut nötig.</p>
+
+<h2>2. Freischalten – Weg B: mit PC und ADB</h2>
+<p>Für Android 10 oder wenn Shizuku nicht klappt.</p>
+<ol>
+<li>Entwickleroptionen einschalten (siehe oben) und dort <strong>USB-Debugging</strong> aktivieren.</li>
+<li>Am PC die <a href="https://developer.android.com/tools/releases/platform-tools?hl=de">Android SDK Platform-Tools</a> herunterladen und entpacken.</li>
+<li>Handy per USB anschließen und die Frage „USB-Debugging zulassen?“ am Handy bestätigen.</li>
+<li>Im entpackten Ordner eine Eingabeaufforderung öffnen und ausführen (der Befehl lässt sich in LouderNews auch mit <strong>Befehl kopieren</strong> übernehmen):
+<pre><code>adb shell pm grant de.olidoh.loudernews android.permission.DUMP</code></pre></li>
+<li>LouderNews öffnen – die Karte „Einmalig einrichten“ ist verschwunden. USB-Debugging kann wieder aus.</li>
+</ol>
+
+<h2>Prüfen, ob es geklappt hat</h2>
+<ul>
+<li>Das Info-Symbol oben in LouderNews zeigt <strong>Modus: pro App (freigeschaltet)</strong>.</li>
+<li>Der Status in der App beginnt mit <strong>Aktiv (pro App)</strong>. Steht dort „Notlösung, global“, fehlt die Freigabe noch.</li>
+</ul>
+
+<h2>Ohne Freischaltung (Notlösung)</h2>
+<p>Ohne DUMP-Freigabe verstärkt LouderNews die gemeinsame Tonausgabe des Handys und wählt die Stärke nach der App im Vordergrund. Dafür braucht es den <strong>Nutzungszugriff</strong> (Knopf „Nutzungszugriff erlauben“). Viele aktuelle Geräte ignorieren diesen Weg aber ganz. Mit Freischaltung ist der Nutzungszugriff nicht nötig.</p>
 
 <h2>Bedienung</h2>
 <ul>
@@ -60,8 +112,13 @@ footer a{color:var(--grau)}
 <li>Die Benachrichtigung zeigt, welche App gerade wie stark verstärkt wird, und hat einen Knopf zum Ausschalten.</li>
 </ul>
 
-<h2>Tipps</h2>
-<p>Erst die normale Lautstärke ganz hochdrehen, dann mit LouderNews nachhelfen. +6 dB klingen etwa doppelt so laut; ab etwa +10 dB kann ein kleiner Lautsprecher verzerren. Mit Kopfhörern vorsichtig sein.</p>
+<h2>Wenn nichts lauter wird</h2>
+<ul>
+<li>Ist die Freischaltung erledigt? (siehe „Prüfen, ob es geklappt hat“)</li>
+<li>Manche Apps (zum Beispiel YouTube) verbergen ihren Tonkanal und lassen sich nicht verstärken.</li>
+<li>Telefonate über die Hörmuschel werden je nach Gerät nicht erfasst.</li>
+<li>Ist eine Aufnahme schon laut, kann das Handy nicht über seinen Höchstpegel hinaus. Dann werden vor allem leise Silben angehoben. Über +15 dB kann es verzerren – mit Kopfhörern vorsichtig sein.</li>
+</ul>
 
 </main>
 <footer><div class="inner">
