@@ -74,7 +74,13 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "${{ inputs.track }}" = "production" ]; then
             [ "$GITHUB_REF_NAME" = "main" ] || { echo "::error::Veroeffentlichen nur von main"; exit 1; }
             if git ls-remote --exit-code --tags origin "refs/tags/v$name" >/dev/null; then
-              echo "::error::Version $name wurde bereits veroeffentlicht (Tag v$name existiert). Version erhoehen."; exit 1
+              if [ "${{ inputs.upload }}" = "true" ]; then
+                # Nachholen des Play-Uploads fuer eine schon gebaute Version. Doppelte versionCodes lehnt play_upload.py ab.
+                echo "::notice::Tag v$name existiert schon: nur Upload zu Google Play, kein neues GitHub-Release."
+                echo "release_exists=true" >> "$GITHUB_OUTPUT"
+              else
+                echo "::error::Version $name wurde bereits veroeffentlicht (Tag v$name existiert). Version erhoehen."; exit 1
+              fi
             fi
           fi
 
@@ -152,7 +158,7 @@ jobs:
             --track "${{ inputs.track || 'production' }}"
 
       - name: GitHub-Release mit APK (fuer Geraete ohne Play Store)
-        if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.track == 'production')
+        if: steps.ver.outputs.release_exists != 'true' && (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && inputs.track == 'production'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
