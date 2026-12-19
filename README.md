@@ -17,7 +17,7 @@ einstellen (z. B. Nachrichten-App +10 dB, Musik-App gar nicht).
 - **Standard für alle Apps**: gilt überall, wo nichts Eigenes eingestellt ist.
 - **Einzelne Apps**: Regler ganz links = „wie Standard“, sonst eigene Verstärkung.
 - **Sprache deutlicher**: senkt Bass/Brummen ab und hebt den Sprachbereich
-  (1–8 kHz) an. Hilft oft mehr als reine Lautstärke.
+  (1–8 kHz) an, pro App einzeln schaltbar. Hilft oft mehr als reine Lautstärke.
 - Benachrichtigung zeigt, welche App gerade wie stark verstärkt wird, und hat
   einen „Ausschalten“-Knopf.
 

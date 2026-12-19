@@ -19,15 +19,7 @@ class Prefs(context: Context) {
         migrateClarity()
     }
 
-    /**
-     * "Sprache deutlicher" für alle Apps ohne eigene Einstellung. Standard: aus.
-     * Pro App lässt es sich einzeln einschalten (siehe appClarity).
-     */
-    var clarityDefault: Boolean
-        get() = sp.getBoolean("clarity_default", false)
-        set(v) = sp.edit().putBoolean("clarity_default", v).apply()
-
-    /** Eigener Schalter einer App, oder null = wie Standard. */
+    /** "Sprache deutlicher" einer App, oder null = nicht eingestellt (aus). */
     fun appClarity(pkg: String): Boolean? =
         if (sp.contains("clar_$pkg")) sp.getBoolean("clar_$pkg", false) else null
 
@@ -35,19 +27,23 @@ class Prefs(context: Context) {
         sp.edit().putBoolean("clar_$pkg", on).apply()
 
     fun effectiveClarity(pkg: String?): Boolean =
-        pkg?.let { appClarity(it) } ?: clarityDefault
+        pkg?.let { appClarity(it) } ?: false
 
     /**
-     * Bis Version 1.6 galt ein globaler Schalter für alle Apps. Beim ersten Start
-     * danach: war er an, bekommen ihn nur die Apps mit eigener Verstärkung über 0 dB.
+     * Bis Version 1.6 galt ein globaler Schalter "clarity", bis 1.7 ein Standard
+     * "clarity_default" für alle Apps. Seit 1.8 gibt es nur noch den Schalter pro App.
+     * War ein globaler Schalter an, bekommen ihn die Apps mit eigener Verstärkung über 0 dB.
      */
     private fun migrateClarity() {
-        if (!sp.contains("clarity")) return
-        val wasOn = sp.getBoolean("clarity", true)
-        val e = sp.edit().remove("clarity").putBoolean("clarity_default", false)
+        if (!sp.contains("clarity") && !sp.contains("clarity_default")) return
+        val wasOn = sp.getBoolean("clarity", false) || sp.getBoolean("clarity_default", false)
+        val e = sp.edit().remove("clarity").remove("clarity_default")
         if (wasOn) {
             for ((k, v) in sp.all) {
-                if (k.startsWith("app_") && v is Int && v > 0) e.putBoolean("clar_" + k.removePrefix("app_"), true)
+                if (k.startsWith("app_") && v is Int && v > 0) {
+                    val pkg = k.removePrefix("app_")
+                    if (!sp.contains("clar_$pkg")) e.putBoolean("clar_$pkg", true)
+                }
             }
         }
         e.apply()

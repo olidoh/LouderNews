@@ -190,15 +190,6 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchClarity"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:minHeight="56dp"
-            android:text="Sprache deutlicher für alle Apps ohne eigene Einstellung (Bass leiser, Stimmen klarer)"
-            android:textSize="18sp" />
-
         <TextView
             android:id="@+id/defaultLabel"
             android:layout_width="match_parent"
